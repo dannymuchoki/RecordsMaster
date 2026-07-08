@@ -1,6 +1,8 @@
-# RecordsMaster
+# RecordsMaster (Archive)
 
-**RecordsMaster** is a simple CRUD (Create, Read, Update, Delete) application made in .NET (dotnet) for a records room at my place of work. It replaces an Access database.
+**RecordsMaster** is a simple CRUD (Create, Read, Update, Delete) application made in .NET (dotnet) for a records room at my former place of work ([Montgomery County Department of Health and Human Services](https://www.montgomerycountymd.gov/department-health-human-services)). 
+
+**RecordsMaster is no longer under active development** but is free for anyone to adapt and use.
 
 [dotnet](https://dotnet.microsoft.com/en-us/) is sort of like [Flask](https://flask.palletsprojects.com/en/stable/), except made by Microsoft. Instead of Python, you use C#.
 
