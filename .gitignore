@@ -10,6 +10,7 @@
 *.db-shm
 *.db-wal
 *.sh
+.DS_Store
 original_data.csv
 file.csv
 
