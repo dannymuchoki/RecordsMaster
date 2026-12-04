@@ -5,12 +5,35 @@ using RecordsMaster.Models;
 using RecordsMaster.Services;
 using RecordsMaster.Utilities;
 using Microsoft.Extensions.DependencyInjection;
+/*
+// Azure credential config 
+using Azure.Identity;
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
+*/
 
 public class Program
 {
     public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+
+        /*
+            You have many options for protecting your secrets. This is a simplified
+            Azure key vault example. No idea if it works because I don't have an Azure setup.
+
+            Steps: 
+
+            1. dotnet add package Azure.Extensions.AspNetCore.Configuration.Secrets
+            2. dotnet add package Azure.Identity
+            3. Include these packages above (already done for you)
+
+            Then include this in Program.cs
+            builder.Configuration.AddAzureKeyVault( new Uri("https://my-vault.vault.azure.net/"),
+            new DefaultAzureCredential());
+
+            You can place the credentials into the database call below. 
+
+         */
 
         // Use SQLite in development. Use SqlServer in Prod.
         // SQLite migrations live in Migrations/SQLite/ (context: SqliteAppDbContext).
@@ -26,6 +49,7 @@ public class Program
             else if (builder.Environment.IsProduction())
             {
                 // Make sure you have the rights to run migrations and create tables on this server
+                // KEEPING CREDENTIALS IN APPSETTINGS IS A BAD IDEA!!
                 builder.Services.AddDbContext<AppDbContext>(options =>
                     options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServerConnection")));
             }
@@ -49,6 +73,8 @@ public class Program
         builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
         //builder.Services.AddScoped<LabelPrintService>(); // useful in development. Keep it around because PDFs were annoying to work out. 
         builder.Services.AddScoped<PDFPrintService>();
+
+        builder.Services.AddScoped<IRecordStateService, RecordStateService>();
 
         // Add MVC services to the container.
         builder.Services.AddControllersWithViews();

@@ -11,12 +11,14 @@ using System.Globalization;
 using System.Security.Claims;
 using RecordsMaster.Models;
 using RecordsMaster.Data;
+using RecordsMaster.Services;
 using RecordsMaster.Utilities;
 using Microsoft.Extensions.Configuration; // reads from appsettings.json
 
 
 namespace RecordsMaster.Controllers
 {
+    
     [Authorize(Roles = "Admin,User,Court Requestors")]
     public class RecordItemsController : Controller
     {
@@ -35,6 +37,7 @@ namespace RecordsMaster.Controllers
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly int _appsettingsPageSize;
+        private readonly IRecordStateService _lifecycleService;
 
         /*
          Constructor to inject dependencies
@@ -43,13 +46,16 @@ namespace RecordsMaster.Controllers
             - The page size for pagination is also set from the configuration in appsettings.json.
             This allows for easy adjustments to pagination settings without changing the controller directly.
         */
-        public RecordItemsController(AppDbContext context, IConfiguration configuration)
+        public RecordItemsController(AppDbContext context, IConfiguration configuration, IRecordStateService lifecycleService)
         {
             _context = context;
 
             _configuration = configuration;
             // Gets the pagination value from appsettings.json (easier than hardcoding it here)
             _appsettingsPageSize = configuration.GetValue<int>("PaginationSettings:PageSize");
+            
+            // for the state machine.
+             _lifecycleService = lifecycleService;
         }
 
         // GET: RecordItems/Search
