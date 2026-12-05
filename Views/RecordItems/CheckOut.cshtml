@@ -75,7 +75,7 @@
             @if (Model.Digitized)
             {
                 <p>This record has been digitized. Get the physical record from <b>Box @Model.BoxNumber</b>. When that's done, click the 'Ready for Pickup' button below </p>
-                @using (Html.BeginForm("ReadyForPickup", "RecordCheckOut", new { id = Model.ID }, FormMethod.Post))
+                @using (Html.BeginForm("ReadyForPickup", "RecordItems", new { id = Model.ID }, FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
                         <input type="submit" value="Ready for Pickup" class="btn btn-success" />                   
@@ -85,7 +85,7 @@
                 <p>
                     This record has been shipped to DGS for digitization. Contact them and ask them to digitize it and send it back as soon as possible. <br/> When you have the record back, click the 'Ready for Pickup' button below 
                 </p>
-                @using (Html.BeginForm("ReadyForPickup", "RecordCheckOut", new { id = Model.ID }, FormMethod.Post))
+                @using (Html.BeginForm("ReadyForPickup", "RecordItems", new { id = Model.ID }, FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
                         <input type="submit" value="Ready for Pickup" class="btn btn-success" />                   
@@ -94,7 +94,7 @@
             }
         
             else{
-                @using (Html.BeginForm("ReadyForPickup", "RecordCheckOut", new { id = Model.ID }, FormMethod.Post))
+                @using (Html.BeginForm("ReadyForPickup", "RecordItems", new { id = Model.ID }, FormMethod.Post))
                 {
                      @Html.AntiForgeryToken()
                     <input type="submit" value="Ready for Pickup" class="btn btn-success" />                   
@@ -114,7 +114,7 @@
         else{
         <p>The record is ready. Please choose how you'd like to receive it, then click 'Check Out'.</p>
 
-        @using (Html.BeginForm("Checkout", "RecordCheckOut", new { id = Model.ID }, FormMethod.Post)){
+        @using (Html.BeginForm("Checkout", "RecordItems", new { id = Model.ID }, FormMethod.Post)){
             @Html.AntiForgeryToken()
 
             <div class="mb-3">
@@ -168,7 +168,7 @@ else
 
         @if (Model.CheckedOut)
         {
-            @using (Html.BeginForm("CheckIn", "RecordCheckIn", new { id = Model.ID }, FormMethod.Post))
+            @using (Html.BeginForm("CheckIn", "RecordItems", new { id = Model.ID }, FormMethod.Post))
             {
                 @Html.AntiForgeryToken()
                 <input type="submit" value="Check In" class="btn btn-danger" />

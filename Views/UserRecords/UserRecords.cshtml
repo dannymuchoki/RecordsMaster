@@ -32,7 +32,7 @@
                     .OrderByDescending(h => h.CheckedOutDate)
                     .FirstOrDefault();
                 <tr>
-                    <td><a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS">@record.CIS</a></td>
+                    <td><a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS">@record.CIS</a></td>
                     <td>@record.BarCode</td>
                     <td>@record.RecordType</td>
                     <td>@(record.CheckedOutTo?.Email ?? "-")</td>
@@ -77,17 +77,17 @@ else
             @foreach (var record in Model.Where(record => record.Requested))
             {
                 <tr>
-                    <td><a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS">@record.CIS</a></td>
+                    <td><a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS">@record.CIS</a></td>
                     <td>@record.BarCode</td>
                     <td>
 
                             @if (record.CheckedOutTo?.UserName == User.Identity?.Name)
                                 {
-                                    using (Html.BeginForm("CancelRequest", "RecordCheckOut", new { id = record.ID }, FormMethod.Post, null, new { style = "display:inline", onsubmit = "return confirm('Are you sure you want to cancel this request?');" })) { @Html.AntiForgeryToken() <input type="submit" value="Cancel Request" class="btn btn-danger" /> }
+                                    using (Html.BeginForm("CancelRequest", "RecordItems", new { id = record.ID }, FormMethod.Post, null, new { style = "display:inline", onsubmit = "return confirm('Are you sure you want to cancel this request?');" })) { @Html.AntiForgeryToken() <input type="submit" value="Cancel Request" class="btn btn-danger" /> }
 
                                     if(record.ReadyForPickup)
                                         {
-                                            <a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS"><input type="submit" value="Check Out" class="btn btn-primary" /></a>
+                                            <a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS"><input type="submit" value="Check Out" class="btn btn-primary" /></a>
                                     }
                                 
                                 }
@@ -130,7 +130,7 @@ else
             @foreach (var record in Model.Where(record => record.CheckedOut))
             {
                 <tr>
-                    <td><a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS">@record.CIS</a></td>
+                    <td><a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS">@record.CIS</a></td>
                     <td>@record.BarCode</td>
                     <td>@record.RecordType</td>
                     @if (User.IsInRole("Admin"))

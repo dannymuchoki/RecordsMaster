@@ -53,7 +53,7 @@
                     {
                         if (User.IsInRole("Admin"))
                         {
-                            using (Html.BeginForm("Checkout", "RecordCheckOut", new { id = item.ID }, FormMethod.Post))
+                            using (Html.BeginForm("Checkout", "RecordItems", new { id = item.ID }, FormMethod.Post))
                             {
                                 @Html.AntiForgeryToken()
                                <!-- <input type="submit" value="Check out" class="btn btn-primary" /> -->
@@ -68,7 +68,7 @@
                                     <p>This item has been expunged</p>
                                 }
                                 else{
-                                    using (Html.BeginForm("RequestRecord", "RecordCheckOut", new { id = item.ID }, FormMethod.Post))
+                                    using (Html.BeginForm("RequestRecord", "RecordItems", new { id = item.ID }, FormMethod.Post))
                                     {
                                         @Html.AntiForgeryToken()
                                         <input type="submit" value="Request" class="btn btn-primary" />
@@ -87,7 +87,7 @@
                         // Show check-in button for admin users
                         if (User.IsInRole("Admin"))
                         {
-                            using (Html.BeginForm("CheckIn", "RecordCheckIn", new { id = item.ID }, FormMethod.Post))
+                            using (Html.BeginForm("CheckIn", "RecordItems", new { id = item.ID }, FormMethod.Post))
                             {
                                 @Html.AntiForgeryToken()
                                 <input type="submit" value="Check in" class="btn btn-primary" />

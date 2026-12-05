@@ -451,6 +451,91 @@ namespace RecordsMaster.Controllers
             return View(record.CheckoutHistoryRecords.OrderByDescending(ch => ch.CheckedOutDate).ToList());
         }
 
+        // ---- Record lifecycle (request / ready / checkout / check-in), delegated to RecordStateService ----
+
+        // GET: RecordItems/CheckOut/{id}
+        public async Task<IActionResult> CheckOut(Guid? id, int cis)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var recordItem = await _context.RecordItems
+                .Include(r => r.CheckedOutTo)
+                .FirstOrDefaultAsync(r => r.ID == id);
+
+            if (recordItem == null)
+            {
+                return NotFound();
+            }
+
+            return View(recordItem);
+        }
+
+        // Shared handling for state transitions: surface the message and return to the checkout page.
+        private IActionResult HandleTransition(RecordTransitionResult result, Guid id)
+        {
+            if (!result.Succeeded && result.Message == "Record not found.")
+            {
+                return NotFound();
+            }
+
+            TempData["Message"] = result.Message;
+            return RedirectToAction(nameof(CheckOut), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestRecord(Guid id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            return HandleTransition(await _lifecycleService.RequestRecordAsync(id, userId), id);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelRequest(Guid id)
+        {
+            return HandleTransition(await _lifecycleService.CancelRequestAsync(id), id);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReadyForPickup(Guid id)
+        {
+            return HandleTransition(await _lifecycleService.ReadyForPickupAsync(id), id);
+        }
+
+        // POST: RecordItems/Checkout/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Checkout(Guid id, string? deliveryOption, string? deliveryMessage)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            return HandleTransition(
+                await _lifecycleService.CheckoutAsync(id, userId, deliveryOption ?? string.Empty, deliveryMessage), id);
+        }
+
+        // POST: RecordItems/CheckIn/{id} - only admins can check in a record.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CheckIn(Guid id)
+        {
+            return HandleTransition(await _lifecycleService.CheckInAsync(id), id);
+        }
+
         // POST: RecordItems/ClearPdfAlert
         [HttpPost]
         [ValidateAntiForgeryToken]

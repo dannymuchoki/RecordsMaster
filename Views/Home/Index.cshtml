@@ -76,7 +76,7 @@
                             @foreach (var item in requestedRecords)
                                 {
                                     <tr>
-                                        <td> <a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@item.ID" asp-route-cis="@item.CIS">@item.CIS</a></td>
+                                        <td> <a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@item.ID" asp-route-cis="@item.CIS">@item.CIS</a></td>
                                         <td> @item.BarCode</td>
                                         <td>@item.RecordType</td>
                                         @if (User.IsInRole("Admin"))
@@ -118,7 +118,7 @@
                             @foreach (var item in readyForPickupRecords)
                                 {
                                     <tr>
-                                        <td> <a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@item.ID" asp-route-cis="@item.CIS">@item.CIS</a></td>
+                                        <td> <a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@item.ID" asp-route-cis="@item.CIS">@item.CIS</a></td>
                                         <td> @item.BarCode</td>
                                         <td>@item.RecordType</td>
                                         @if (User.IsInRole("Admin"))
@@ -153,7 +153,7 @@
                             {
                                 <tr>
                                      <td>
-                                        <a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@item.RecordItem?.ID" asp-route-cis="@item.RecordItem?.CIS">@item.RecordItem?.BarCode</a>
+                                        <a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@item.RecordItem?.ID" asp-route-cis="@item.RecordItem?.CIS">@item.RecordItem?.BarCode</a>
                                     </td>
                                     <td>@item.DeliveryMessage</td>
                                 </tr>
@@ -217,9 +217,9 @@
                                     <td>@record.RecordType</td>
                                     <td>
 
-                                    @using (Html.BeginForm("CancelRequest", "RecordCheckOut", new { id = record.ID }, FormMethod.Post, null, new { style = "display:inline", onsubmit = "return confirm('Are you sure you want to cancel this request?');" })) { @Html.AntiForgeryToken() <input type="submit" value="Cancel Request" class="btn btn-danger" /> }
+                                    @using (Html.BeginForm("CancelRequest", "RecordItems", new { id = record.ID }, FormMethod.Post, null, new { style = "display:inline", onsubmit = "return confirm('Are you sure you want to cancel this request?');" })) { @Html.AntiForgeryToken() <input type="submit" value="Cancel Request" class="btn btn-danger" /> }
                                     
-                                        <a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS"><button type="submit" class="btn btn-primary mx-auto">Check out</button></a>
+                                        <a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS"><button type="submit" class="btn btn-primary mx-auto">Check out</button></a>
                                     </td>
                                 </tr>
                             }
@@ -292,9 +292,9 @@
                                     <td>@record.RecordType</td>
                                     <td>
 
-                                    @using (Html.BeginForm("CancelRequest", "RecordCheckOut", new { id = record.ID }, FormMethod.Post, null, new { style = "display:inline", onsubmit = "return confirm('Are you sure you want to cancel this request?');" })) { @Html.AntiForgeryToken() <input type="submit" value="Cancel Request" class="btn btn-danger" /> }
+                                    @using (Html.BeginForm("CancelRequest", "RecordItems", new { id = record.ID }, FormMethod.Post, null, new { style = "display:inline", onsubmit = "return confirm('Are you sure you want to cancel this request?');" })) { @Html.AntiForgeryToken() <input type="submit" value="Cancel Request" class="btn btn-danger" /> }
                                     
-                                        <a asp-area="" asp-controller="RecordCheckout" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS"><button type="submit" class="btn btn-primary mx-auto">Check out</button></a>
+                                        <a asp-area="" asp-controller="RecordItems" asp-action="Checkout" asp-route-id="@record.ID" asp-route-cis="@record.CIS"><button type="submit" class="btn btn-primary mx-auto">Check out</button></a>
                                     </td>
                                 </tr>
                             }
