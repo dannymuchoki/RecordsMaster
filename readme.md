@@ -6,9 +6,13 @@ Making RecordsMaster was partially a learning experience for me (I had no previo
 
 ![DHHS Staff Build Internal Records App, Saves County $100K](wwwroot/files/moco-monitor.png)
 
-I left Montgomery County government in June 2026, so RecordsMaster is no longer in active development. I will make periodic updates as time and resources permit. 
+I left Montgomery County government in June 2026, so I'm no longer actively developing/maintaining RecordsMaster for its original use-case. I will make periodic updates as time and resources permit. For the most part, this project is archived. I'll leave it here as a civic coding example.  
 
-- **December 2026 updates:** The record request lifecycle (request, ready for pickup, check out, check in, cancel) now runs through the `RecordStateService`. Added a GNU GPL license for this state machine version of RecordsMaster. Removed .NET 9 support after EOL, and made some minor security updates. I tried to keep RecordsMaster relatively light on dependencies. Use `dotnet list package --vulnerable --include-transitive` to identify packages with security risks. 
+### December 2026 updates: 
+- The record request lifecycle  now runs through the `RecordStateService` state machine. 
+- I added a GNU GPL license for this state machine version of RecordsMaster. 
+- Removed .NET 9 support after EOL, and made some minor security updates. 
+- I've tried to keep RecordsMaster relatively light on dependencies. Use `dotnet list package --vulnerable --include-transitive` to identify packages with security risks. 
 
 > But wait, Danny. Aren't you a lawyer by training? 
 
