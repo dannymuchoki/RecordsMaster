@@ -16,15 +16,27 @@
 
     <div class="form-group m-1">
         <label>Email</label>
-        <!-- You can disable the email naming convention in AccountController.cs and removing/commenting out the placeholder, pattern, and title values in this form. -->
-        <input type="email"
-               name="email"
-               id="email"
-               class="form-control"
-               placeholder="firstname.lastname@example.com"
-               required
-               pattern="@ViewBag.EmailPattern"
-               title="Email must be in the format firstname.lastname&#64;example.com" />
+        @if (ViewBag.EnforceAccountRegexValue == true)
+        {
+            @* Enforced: the browser checks the email against AccountSignupRegex from appsettings.json. *@
+            <input type="email"
+                name="email"
+                id="email"
+                class="form-control"
+                placeholder="@ViewBag.EmailExample"
+                required
+                pattern="@ViewBag.EmailPattern"
+                title="Email must be in the format @ViewBag.EmailExample" />
+        }
+        else
+        {
+            <input type="email"
+                name="email"
+                id="email"
+                class="form-control"
+                required />
+        }
+
 
         <label>Password</label>
         <input type="password" name="password" required  class="form-control" /> <br/>

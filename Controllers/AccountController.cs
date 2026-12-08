@@ -18,6 +18,9 @@ namespace RecordsMaster.Controllers
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AccountController> _logger;
         private readonly Regex _emailFormatRegex;
+        private readonly string _emailPattern;
+        private readonly bool _enforceEmailFormat;
+        private readonly string _emailExample;
 
         public AccountController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, IEmailSender emailSender, IConfiguration config, ILogger<AccountController> logger)
         {
@@ -26,9 +29,22 @@ namespace RecordsMaster.Controllers
             _emailSender = emailSender;
             _config = config;
             _logger = logger;
+            _emailPattern = config["AccountSignupRegex"] ?? @"^[A-Za-z][A-Za-z0-9\-]*\.[A-Za-z][A-Za-z0-9\-]*@domain\.tld";
             _emailFormatRegex = new Regex(
-                config["AccountSignupRegex"] ?? @"^[A-Za-z][A-Za-z0-9\-]*\.[A-Za-z][A-Za-z0-9\-]*@domain\.tld",
+                $"^(?:{_emailPattern})$",
                 RegexOptions.Compiled | RegexOptions.IgnoreCase);
+            // If this is true, the email signup regex is enforced in Register
+            _enforceEmailFormat = config.GetValue<bool>("EnforceAccountSignupRegex");
+            // A human-readable example of an email that satisfies AccountSignupRegex. (Keep this next to the regex in appsettings.json and change the two together.)
+            _emailExample = config["AccountSignupExample"] ?? "firstname.lastname@domain.tld";
+        }
+
+        // The Register view needs these every time it renders, including after a failed post.
+        private void SetRegisterViewData()
+        {
+            ViewBag.EmailPattern = _emailPattern;
+            ViewBag.EnforceAccountRegexValue = _enforceEmailFormat;
+            ViewBag.EmailExample = _emailExample;
         }
         // This action returns a view that lists all users and their roles.
         // It uses a tuple to pair each user with a boolean indicating if they are in the "User" role.
@@ -106,7 +122,7 @@ namespace RecordsMaster.Controllers
         public IActionResult Register()
         {
             /* Pass the email regex to the view */
-            ViewBag.EmailPattern = _config["AccountSignupRegex"];
+            SetRegisterViewData();
             return View();
         }
 
@@ -115,11 +131,17 @@ namespace RecordsMaster.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(string email, string password)
         {
-            /* Restrict usernames to fit a speecific regex. Comment this out if you'd rather not have this active. */
-            if (string.IsNullOrWhiteSpace(email) || !_emailFormatRegex.IsMatch(email))
+            SetRegisterViewData();
+
+            //Check EnforceAccountSignupRegex in appsettings to toggle this.
+            if (_enforceEmailFormat)
             {
-                ModelState.AddModelError("", "Email must be in the format firstname.lastname@example.com");
-                return View();
+                if (string.IsNullOrWhiteSpace(email) || !_emailFormatRegex.IsMatch(email))
+                {
+                    ModelState.AddModelError("", $"Email must be in the format {_emailExample}");
+                    return View();
+                }
+
             }
 
             // Create a new ApplicationUser.
