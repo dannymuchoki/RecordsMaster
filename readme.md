@@ -4,7 +4,7 @@
 
 Making RecordsMaster was partially a learning experience for me (I had no previous experience with .NET). Still! The best way to learn anything is to jump right in. At completion, RecordsMaster saved Montgomery County over $100,000 in development costs. 
 
-![DHHS Staff Build Internal Records App, Saves County $100K](wwwwroot/files/moco-monitor.png)
+![DHHS Staff Build Internal Records App, Saves County $100K](wwwroot/files/moco-monitor.png)
 
 I left Montgomery County government in June 2026, so RecordsMaster is no longer in active development. I will make periodic updates as time and resources permit. 
 
