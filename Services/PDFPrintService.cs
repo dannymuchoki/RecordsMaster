@@ -4,20 +4,14 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
-#if NET10_0_OR_GREATER
 using PdfSharp.Pdf;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
-#else
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Drawing;
-#endif
 
 namespace RecordsMaster.Services
 {
     public class PDFPrintService
     {
-#if NET10_0_OR_GREATER
         static PDFPrintService()
         {
             GlobalFontSettings.FontResolver = new SystemFontResolver();
@@ -98,7 +92,6 @@ namespace RecordsMaster.Services
             public byte[]? GetFont(string faceName) =>
                 File.Exists(faceName) ? File.ReadAllBytes(faceName) : null;
         }
-#endif
 
         // The labels are formatted to the Avery 5162 standard with two columns of seven labels.
         public void PrintLabels(List<RecordItemModel> records, string? printerName = null)

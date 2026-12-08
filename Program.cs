@@ -104,42 +104,6 @@ public class Program
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
             var configuration = builder.Configuration; // retrieve configuration from appsettings.json
 
-            /* 
-            YOU DO NOT NEED TO RUN THIS AGAIN. This was a one-time fix. I left the code here because (like everything in .NET) it was annoying to figure out, and if the issue occurs again, you now know that you can run SQL queries right here in Program.cs. 
-            
-            Basically, the migrations, database, and schema were out of alignment. Probably my mistake during development. Instead of dropping the SQL table and starting over, I created a schema fix and registered all migrations manually for production. This worked for a bit, but ultimately it was easier to get a new database and re-run the migrations. 
-
-            The ultimate solution was in the IDesignDbContextFactory at design time. 
-            
-            This ran exactly once at at the first dotnet run (no database update required.) MAKE SURE YOU ARE WRITING TO THE RIGHT DATABASE! Change the Development server to SQL above to be double-plus sure. 
-
-            if (dbContext.Database.IsSqlServer())
-            {
-                // Step 1: ensure history table exists before referencing it
-                dbContext.Database.ExecuteSqlRaw(@"
-                    IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
-                    CREATE TABLE [__EFMigrationsHistory] (
-                        [MigrationId] nvarchar(150) NOT NULL,
-                        [ProductVersion] nvarchar(32) NOT NULL,
-                        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
-                    )");
-
-                // Step 2: register already-applied migrations (each as its own call)
-                dbContext.Database.ExecuteSqlRaw("IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '20260304135348_InitialMigration') INSERT INTO [__EFMigrationsHistory] VALUES ('20260304135348_InitialMigration', '9.0.1')");
-                dbContext.Database.ExecuteSqlRaw("IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '20260304135403_AddIdentityRoleSupport') INSERT INTO [__EFMigrationsHistory] VALUES ('20260304135403_AddIdentityRoleSupport', '9.0.1')");
-                dbContext.Database.ExecuteSqlRaw("IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '20260328113713_AddPreBarCodeCheckoutHistory') INSERT INTO [__EFMigrationsHistory] VALUES ('20260328113713_AddPreBarCodeCheckoutHistory', '9.0.1')");
-
-                // Step 3: apply the new schema change
-                dbContext.Database.ExecuteSqlRaw("IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('CheckoutHistory') AND name = 'PreBarCodeRecordId') ALTER TABLE [CheckoutHistory] ADD [PreBarCodeRecordId] uniqueidentifier NULL");
-                dbContext.Database.ExecuteSqlRaw("IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('CheckoutHistory') AND name = 'IX_CheckoutHistory_PreBarCodeRecordId') CREATE INDEX [IX_CheckoutHistory_PreBarCodeRecordId] ON [CheckoutHistory] ([PreBarCodeRecordId])");
-
-                // Step 4: register the new migration so MigrateAsync skips it
-                dbContext.Database.ExecuteSqlRaw("IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '20260420222218_AddPreBarCodeRecordIdToCheckoutHistory') INSERT INTO [__EFMigrationsHistory] VALUES ('20260420222218_AddPreBarCodeRecordIdToCheckoutHistory', '9.0.1')");
-            }
-            
-            //await dbContext.Database.MigrateAsync();
-
-            */
 
             // Custom method for seeding data
             await SeedData.SeedDataAsync(dbContext, userManager, roleManager, configuration);

@@ -7,11 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-  <!-- From .NET9 -->
-    <Compile Remove="Services/PDFSharpCorePrintService.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
 <!-- Remove this if you use a SQL server. See Program.cs-->
   <Content Include="testdb.db">
     <CopyToPublishDirectory>Always</CopyToPublishDirectory>
