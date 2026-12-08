@@ -2,7 +2,7 @@
 
 **RecordsMaster** is a simple inventory management application. I made RecordsMaster for the records management program I led at [Montgomery County's Department of Health and Human Services](https://www.montgomerycountymd.gov/department-health-human-services). 
 
-Making RecordsMaster was partially a learning experience for me (I had no previous experience with .NET). Still! The best way to learn anything is to jump right in. At completion, RecordsMaster saved Montgomery County over $100,000 in development costs. 
+Making RecordsMaster was partially a learning experience for me (I had no previous experience with .NET). Still! The best way to learn anything is to jump right in. At completion, RecordsMaster [saved Montgomery County over $100,000 in development costs](https://www.mocomonitor.com/items/dhhs-staff-build-internal-records-app-saves-county-100k-3877). 
 
 ![DHHS Staff Build Internal Records App, Saves County $100K](wwwroot/files/moco-monitor.png)
 
