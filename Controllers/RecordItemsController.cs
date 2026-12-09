@@ -453,20 +453,22 @@ namespace RecordsMaster.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetCheckedOutRecords(string filter)
 
         // To include CheckedOutTo you need to explicitly search for the user in this way.
         {
             IQueryable<RecordItemModel> query = _context.RecordItems.Include(r => r.CheckedOutTo);
+            if (filter != "checkedOut")
+                return BadRequest();
 
-            if (filter == "checkedOut")
-            {
-                query = query.Where(r => r.CheckedOut);
-            }
-
-            var records = await query.ToListAsync();
+            var records = await _context.RecordItems
+                .Include(r => r.CheckedOutTo)
+                .Where(r => r.CheckedOut)
+                .ToListAsync();
 
             return PartialView("_RecordsTable", records);
+
         }
 
         // GET: RecordItems/CheckoutHistory/{id}
@@ -506,6 +508,14 @@ namespace RecordsMaster.Controllers
             if (recordItem == null)
             {
                 return NotFound();
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!User.IsInRole("Admin")
+                && !string.IsNullOrEmpty(recordItem.CheckedOutToId)
+                && recordItem.CheckedOutToId != userId)
+            {
+                return View("NotFound");
             }
 
             return View(recordItem);
