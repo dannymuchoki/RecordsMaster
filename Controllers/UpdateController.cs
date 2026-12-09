@@ -21,12 +21,14 @@ namespace RecordsMaster.Controllers
         private readonly AppDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IEmailSender _emailSender;
+        private readonly IRecordStateService _recordStateService;
 
-        public UpdateController(AppDbContext context, UserManager<ApplicationUser> userManager, IEmailSender emailSender)
+        public UpdateController(AppDbContext context, UserManager<ApplicationUser> userManager, IEmailSender emailSender, IRecordStateService recordStateService)
         {
             _context = context;
             _userManager = userManager;
             _emailSender = emailSender;
+            _recordStateService = recordStateService;
         }
 
         public IActionResult Update()
@@ -47,9 +49,6 @@ namespace RecordsMaster.Controllers
             ["CheckedOutTo"] = "Checked Out To",
         };
 
-        // A queued email alert: who to notify, with subject and HTML body.
-        private record Notification(string Email, string Subject, string HtmlMessage);
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(IFormFile file, string updateField)
@@ -68,7 +67,6 @@ namespace RecordsMaster.Controllers
 
             var errorMessages = new List<string>();
             var newUsers = new List<ApplicationUser>();
-            var notifications = new List<Notification>(); // checkout/reassignment alerts, sent after a successful save
             var currentUserId = _userManager.GetUserId(User); // the admin performing the update, recorded on each audit entry
             int updatedCount = 0;
             int rowNumber = 2; // Assuming header is row 1
@@ -111,9 +109,9 @@ namespace RecordsMaster.Controllers
                                 continue;
                             }
 
-                            // CheckedOutTo needs async user lookup/creation and the email-sender, so it's handled separately.
+                            // CheckedOutTo needs async user lookup/creation and goes through the state machine, so it's handled separately.
                             var (applyError, changeMessage) = updateField.Equals("CheckedOutTo", StringComparison.OrdinalIgnoreCase)
-                                ? await ApplyCheckedOutToUpdate(record, rawValue, newUsers, notifications)
+                                ? await ApplyCheckedOutToUpdate(record, rawValue, newUsers, currentUserId)
                                 : ApplyFieldUpdate(record, updateField, rawValue);
                             if (applyError != null)
                             {
@@ -123,7 +121,7 @@ namespace RecordsMaster.Controllers
                             }
 
                             // Log each actual change as a history entry describing the former and new value.
-                            // These are audit rows, not open checkouts, so CheckedOutDate and ReturnedDate match. Only ApplyCheckedOutToUpdate leaves ReturnedDate null to mark a genuinely open checkout.
+                            // These are audit rows, not open checkouts, so CheckedOutDate and ReturnedDate match. The open checkout row for a reassignment is written by RecordStateService.ReassignAsync.
                             if (changeMessage != null)
                             {
                                 var loggedAt = DateTime.UtcNow;
@@ -167,19 +165,6 @@ namespace RecordsMaster.Controllers
                     catch (Exception ex)
                     {
                         Console.WriteLine($"Failed to send welcome email to {newUser.Email}: {ex.Message}");
-                    }
-                }
-
-                // Alert the former and new holders about each reassignment.
-                foreach (var note in notifications)
-                {
-                    try
-                    {
-                        await _emailSender.SendEmailAsync(note.Email, note.Subject, note.HtmlMessage);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to send checkout notification to {note.Email}: {ex.Message}");
                     }
                 }
 
@@ -257,6 +242,12 @@ namespace RecordsMaster.Controllers
                     if (!string.IsNullOrWhiteSpace(rawValue) && !TryParseBool(rawValue, out expunged))
                         return ($"'{rawValue}' is not a valid true/false value.", null);
                     if (expunged == record.Expunged) return (null, null);
+                    // A record that somebody has requested (including ready for pickup) or checked out cannot be expunged.
+                    // Cancel the request or check the record in first.
+                    if (expunged && record.CheckedOut)
+                        return ("Record is checked out and cannot be marked as expunged. Check it in first.", null);
+                    if (expunged && (record.Requested || record.ReadyForPickup))
+                        return ("Record has been requested and cannot be marked as expunged. The request must be canceled first.", null);
                     var expMsg = $"Expunged changed from '{record.Expunged}' to '{expunged}'.";
                     record.Expunged = expunged;
                     return (null, expMsg);
@@ -267,11 +258,12 @@ namespace RecordsMaster.Controllers
         }
 
         // Reassigns a record's checkout to the user identified by the email in rawValue, creating the user if needed.
-        // If the record is already checked out, it is first checked in from the current holder; both the former and
-        // new holders are queued for an email alert. A blank value leaves the checkout unchanged.
+        // The reassignment itself goes through IRecordStateService.ReassignAsync, which enforces the state rules
+        // (not expunged, no open request, valid state), closes the former holder's checkouts, saves, and emails
+        // both the former and new holders. A blank value leaves the checkout unchanged.
         // Returns (error, changeMessage); changeMessage is null when nothing changed.
         private async Task<(string? error, string? changeMessage)> ApplyCheckedOutToUpdate(
-            RecordItemModel record, string? rawValue, List<ApplicationUser> newUsers, List<Notification> notifications)
+            RecordItemModel record, string? rawValue, List<ApplicationUser> newUsers, string? adminUserId)
         {
             if (string.IsNullOrWhiteSpace(rawValue)) return (null, null);
             if (!rawValue.Contains('@'))
@@ -296,50 +288,17 @@ namespace RecordsMaster.Controllers
             if (record.CheckedOutToId == newUser.Id && record.CheckedOut)
                 return (null, null);
 
-            var recordLabel = $"barcode <strong>{record.BarCode}</strong> (case {record.CIS})";
-
-            // Check the record in from the current holder (if any) and alert them.
+            // Capture the current holder before the service changes it, for the audit message.
             var formerAssignee = "(none)";
-            var formerHolderId = record.CheckedOutToId;
-            if (!string.IsNullOrEmpty(formerHolderId))
+            if (!string.IsNullOrEmpty(record.CheckedOutToId))
             {
-                // Close the former holder's open checkout(s). DeliveryMessage == null excludes audit-log rows.
-                var openCheckouts = _context.CheckoutHistory
-                    .Where(h => h.RecordItemId == record.ID && h.UserId == formerHolderId
-                                && h.ReturnedDate == null && h.DeliveryMessage == null)
-                    .ToList();
-                foreach (var oc in openCheckouts)
-                    oc.ReturnedDate = DateTime.UtcNow;
-
-                var formerUser = await _userManager.FindByIdAsync(formerHolderId);
-                formerAssignee = formerUser?.Email ?? formerHolderId;
-                if (formerUser?.Email != null)
-                {
-                    notifications.Add(new Notification(
-                        formerUser.Email,
-                        "A record has been checked in from you",
-                        $"<p>The record with {recordLabel} that was checked out to you has been checked in and reassigned to another user.</p>"));
-                }
+                var formerUser = await _userManager.FindByIdAsync(record.CheckedOutToId);
+                formerAssignee = formerUser?.Email ?? record.CheckedOutToId;
             }
 
-            // Assign to the new user and record the new active checkout.
-            record.CheckedOutToId = newUser.Id;
-            record.CheckedOut = true;
-
-            _context.CheckoutHistory.Add(new CheckoutHistory
-            {
-                RecordItemId = record.ID,
-                UserId = newUser.Id,
-                CheckedOutDate = DateTime.UtcNow
-            });
-
-            if (newUser.Email != null)
-            {
-                notifications.Add(new Notification(
-                    newUser.Email,
-                    "A record has been checked out to you",
-                    $"<p>The record with {recordLabel} has been checked out to you.</p>"));
-            }
+            var result = await _recordStateService.ReassignAsync(record.ID, newUser.Id, adminUserId ?? string.Empty);
+            if (!result.Succeeded)
+                return (result.Message, null);
 
             return (null, $"Checked Out To changed from '{formerAssignee}' to '{newUser.Email}'.");
         }

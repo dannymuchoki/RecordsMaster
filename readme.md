@@ -24,15 +24,17 @@ Yes I am. But I also used to make things for the web before I was a lawyer. So t
 
 I made RecordsMaster for three reasons:
 1. I could not find anything on the market that met the records management program's needs at a reasonable cost.
-2. C# and .NET were known to the IT team at Montgomery County.  
+2. C# and .NET were known to the IT team at Montgomery County, so this is something they could build upon.  
 3. I could make the code public so that others who have similar challenges can reuse it for their purposes. 
 
 I optimized RecordsMaster for organizations that use Microsoft IIS servers, which is usually public service organizations. This is a regular .NET app; it should be possible to make this into a docker file or deploy it to the cloud. 
 
+If you have questions or feedback, you can reach me via my [website](https://dannymuchoki.com).
+
 # Overall setup steps:
 1. Rename appsettings-prod.json to appsettings.json. Replace the placeholder email address values, and modify the account signup regular expression. 
-2. (Optional) create a 'file.csv' using the original_data_template.csv for the data you want to migrate at initial setup.
-3. (Optional) use a backup checkout history by renaming it 'checkout_history_backup.csv' at initial setup. 
+2. (Optional) create a `file.csv` using the `original_data_template.csv` for the data you want to migrate at initial setup.
+3. (Optional) use a backup checkout history by renaming it `checkout_history_backup.csv` at initial setup. 
 4. Choose a development environment (Development or Production).
 4. Run the migrations.
 5. Build the application.
@@ -40,12 +42,12 @@ I optimized RecordsMaster for organizations that use Microsoft IIS servers, whic
 
 # Before anything, rename 'appsettings-prod.json' to 'appsettings.json'
 0. Rename 'appsettings-prod.json' to 'appsettings.json' - this is a template appsettings file. The app won't run without this step. This step exists to make sure the user reads the instructions 🙂
-1. Modify the default admin and user email addresses in the 'UserSeedData' key in appsettings.
+1. Modify the default admin and user email addresses in the `UserSeedData` key in appsettings.
 2. Add the email boxes you'd like to use in appsettings for notifications or test users. 
-3. The default admin user in appsettings under the "AdminEmail" key is referenced in the UserRoles.cshtml view. This is done to avoid accidentally self-nerfing the admin user. This user will see "this user's permissions cannot be modified".
+3. The default admin user in appsettings under the `AdminEmail` key is referenced in the UserRoles.cshtml view. This is done to avoid accidentally self-nerfing the admin user. This user will see "this user's permissions cannot be modified".
 4. You will need to enter an SMTP server in appsettings for email to work. SMTP uses MailKit.
-5. You can specify users to exclude in the "ExcludedUsers" list. Why is this useful? If people leave the organization, you can remove their permissions in the Manage Users view. If you put them in the ExcludedUsers list, they won't show up in the Manage Users view at all. It just keeps the view neat. 
-6. The AccountSignupRegex enforces a firstname.lastname@example.com rule for user signups. You can disable this entirely in appsettings using the `EnforceAccountSignupRegex` key. For a crash course on regex (i.e. regular expressions) [check out the Wikipedia article](https://en.wikipedia.org/wiki/Regular_expression) and experiment on [regex101](https://regex101.com/).  
+5. You can specify users to exclude in the `ExcludedUsers` list. Why is this useful? If people leave the organization, you can remove their permissions in the Manage Users view. If you put them in the `ExcludedUsers` list, they won't show up in the Manage Users view at all. It just keeps the view neat. 
+6. The `AccountSignupRegex` enforces a `firstname.lastname@example.com` rule for user signups. You can disable this entirely in appsettings using the `EnforceAccountSignupRegex` key. For a crash course on regex (i.e. regular expressions) [check out the Wikipedia article](https://en.wikipedia.org/wiki/Regular_expression) and experiment on [regex101](https://regex101.com/).  
 
 ## Appsettings holds most of the configurations you need to change.
 You can use it to set up the admin users, mailboxes, how many pages the List view should have, and the (I highly discourage this!) database credentials.
@@ -55,28 +57,30 @@ You can use it to set up the admin users, mailboxes, how many pages the List vie
 # Rename 'original_data_template.csv' to 'file.csv' if you want to populate the table at initial migration.
 RecordsMaster will populate your database at first run with whatever data you put in file.csv. If you include which user's email address has a record checked out at initial migration, RecordsMaster will create a user and associate the record with them.
 
-This user will need to reset their password to get access to their account. See the original_data_template.csv file's 'CheckedOutTo' column.
+This user will need to reset their password to get access to their account. See the `original_data_template.csv` file's 'CheckedOutTo' column.
 
 Otherwise, the seeded data in Program.cs will populate the table. You can use the upload template to add more record items.
+
+Data uploads are limited to the Admin users, so RecordsMaster doesn't do a lot of sanitization for you. It's up to you to make sure your data is clean (or implement other safeguards).
 
 # Checkout History Note
 The superuser can download checkout history along with the entire database contents in a .zip file from the 'List' view. The button says 'Download All'.
 
-You can use the two .csv files in the .zip archive to re-populate the database, users, and checkout history. Name the records database .csv as 'file.csv' and the record checkout .csv to 'checkout_history_backup.csv'. This will populate the database at initial setup. 
+You can use the two .csv files in the .zip archive to re-populate the database, users, and checkout history. Name the records database .csv as `file.csv` and the record checkout .csv to `checkout_history_backup.csv`. This will populate the database at initial setup. 
 
 This feature was useful in development and survives as a last-resort restore method. If you back up your database regularly, you should never need to use this.
 
 # Set the development environment to Production or Development
-0. You can do this in launchsettings.json (for local development), or in the web.config (for production servers).
+0. You can do this in `launchsettings.json` (for local development), or in the web.config (for production servers).
 
 # In Development mode:
 Migrations will create the SQLite database with the admin user, a test user, and the seeded information.
 
-Migrations in Development (use --context SqliteAppDbContext)
+Migrations in Development (use `--context SqliteAppDbContext`)
 
-> dotnet ef migrations add MyChange --context SqliteAppDbContext
+`dotnet ef migrations add MyChange --context SqliteAppDbContext`
 
-You need the --context flag because .NET doesn't read environment variables when checking the database context (i.e. it needs you to explicitly say which database to use). The SQLite and SQL contexts each have context factory classes in the 'Data' directory that run at design time. This solves a type issue that kept coming up when I just had two different AppDbContexts.
+You need the `--context` flag because .NET doesn't read environment variables when checking the database context (i.e. it needs you to explicitly say which database to use). The SQLite and SQL contexts each have context factory classes in the 'Data' directory that run at design time. This solves a type issue that kept coming up when I just had two different AppDbContexts.
 
 .NET **does** read environment variables when loading or running the app in Program.cs though.
 
@@ -90,45 +94,49 @@ If in Development, make sure to uncomment this section of RecordsMaster.csproj.
 </Content>
 ```
 
-This will ensure the Development SQLite database (testdb.db) is included in your published directory. Remove this in Production because your database will be remote.
+This will ensure the Development SQLite database (`testdb.db`) is included in your published directory. Remove this in Production because your database will be remote.
 
 # In Production mode:
 The database will be SQL, and the migrations will run using your database credentials. Ensure you have the ability to run migrations. Follow your administrator's rules on securing database credentials. I recommend against keeping them in appsettings generally.
 
 # SQL Server (production)
-> dotnet ef migrations add MyChange --context AppDbContext
+`dotnet ef migrations add MyChange --context AppDbContext`
 
 The migrations will be in the root 'Migrations' directory.
 
-# When running for the first time, do these things:
-0. dotnet ef migrations add InitialMigration --context AppDbContext (or SqliteAppDbContext)
-1. dotnet ef database update --context AppDbContext (or SqliteAppDbContext)
-2. dotnet ef migrations add AddIdentityRoleSupport --context AppDbContext (or SqliteAppDbContext)
-3. dotnet ef database update --context AppDbContext (or SqliteAppDbContext)
-4. dotnet build
-5. dotnet watch run (tracks live changes)
+# When running for the first time, do these things
+0. `dotnet ef migrations add InitialMigration --context AppDbContext` (or `SqliteAppDbContext`)
+1. `dotnet ef database update --context AppDbContext` (or `SqliteAppDbContext`)
+2. `dotnet ef migrations add AddIdentityRoleSupport --context AppDbContext` (or `SqliteAppDbContext`)
+3. `dotnet ef database update --context AppDbContext` (or `SqliteAppDbContext`)
+4. `dotnet build`
+5. `dotnet watch run` (tracks live changes)
 
-Consider creating shell scripts and naming them very differently. DevelopmentSetup.txt has examples you can use.
+Consider creating shell scripts and naming them very differently. `DevelopmentSetup.txt` has examples you can use.
 
 # To run
-> dotnet watch run --project RecordsMaster.csproj
 
-This uses the default .NET 10 .csproj.
+`dotnet watch run --project RecordsMaster.csproj`
 
 # To publish and deploy:
 
-> dotnet publish -c Release -o ./publish
+`dotnet publish -c Release -o ./publish`
 
 This will put the binaries in a /publish directory right in the root directory. If you are mapped to a remote server, you can publish to that remote server.
 
 # App overall
 The app runs on three models and the default ApplicationUser.
-1. RecordItemsModel tied to the default ApplicationUser.
-2. CheckOutHistory, which tracks when a record was checked in and out.
-3. The default ApplicationUser (so you don't need to create a model for the users).
+1. `RecordItemsModel` tied to the default ApplicationUser.
+2. `CheckOutHistory`, which tracks when a record was checked in and out as well as cancellations. 
+3. The default `ApplicationUser` (so you don't need to create a model for the users).
+
+There is a `PreBarCodeRecordModel` but it's not in use.
+
+## Concurrency Warning
+This app doesn't handle concurrency because the userbase was small, and the chances of collision minimal. If you need concurrency support, EF core supports [handing concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency?tabs=data-annotations). I leave this as an exercise for the reader. 
 
 ## Users
-The "superuser" is defined in AppSettings under the "AdminEmail" key. Whoever has access to the AdminEmail email address shall be the superuser.
+The "superuser" is defined in AppSettings under the `AdminEmail` key. Whoever has access to the `AdminEmail` email address shall be the superuser.
 
 The superuser is the only one who can create new admin users. The superuser cannot modify their own permissions.
 
@@ -305,9 +313,9 @@ This is the main controller. Use it to search, manage digitization, physical adm
 | Digitization Workflow | `BoxDigitizationCheck`, `ShippedForDigitization`, `ReturnedFromDigitization` |
 | Administration        | `List`, `Labels`, `DownloadCsv`                                              |
 | Auditing & UI         | `CheckoutHistory`, `GetCheckedOutRecords`, `ClearPdfAlert`                   |
-| Record lifecycle      | `CheckOut` (page), `RequestRecord`, `CancelRequest`, `ReadyForPickup`, `Checkout`, `CheckIn` |
+| Record lifecycle      | `CheckOut` (page), `RequestRecord`, `CancelRequest`, `ReadyForPickup`, `Checkout`, `CheckIn`, `ResetState` |
 
-The record lifecycle actions are thin: they read the current user, call `IRecordStateService`, put the result message in `TempData["Message"]`, and redirect back to the `CheckOut` page. All the rules and emails live in the service. `CheckIn` is admin-only. The `CheckOut` view is at `Views/RecordItems/CheckOut.cshtml`.
+The record lifecycle actions are thin: they read the current user, call `IRecordStateService`, put the result message in `TempData["Message"]`, and redirect back to the `CheckOut` page. All the rules and emails live in the service. `ReadyForPickup`, `CheckIn` and `ResetState` are admin-only. The `CheckOut` view is at `Views/RecordItems/CheckOut.cshtml`.
 
 ### UploadController
 Admin users can upload a .csv of records. RecordsMaster automatically generates barcode labels. Only one admin should upload at a time.
@@ -392,29 +400,37 @@ Retrieves records from the database and sends them to PDFPrintService for downlo
 ## 'Services' directory contains:
 1. `RecordStateService`, the long-awaited record state machine. Before the state machine, the request process used two different controllers for checking records in and out. 
 2. The email sender. This is flexible and may require configuration to work with your SMTP setup. I recommend spending several hours with the C# [SMTP class documentation](https://learn.microsoft.com/en-us/dotnet/api/system.net.mail.smtpclient?view=net-9.0). Then ragequit and decide to use [MailKit](https://github.com/jstedfast/mailkit). In fact, that's what the .NET documentation tells you to do.
-3. Three PDF printing services:
-   - LabelPrintServices is for development in Windows.
-   - PDFSharpCorePrintService is cross-platform, but PDFSharpCore has a security vulnerability. It is excluded in both .csproj files, but still around because the PDF labels were really hard to figure out.
-   - PDFPrintService is cross-platform and compatible with .NET 9 and .NET 10.
+3. Two PDF printing services:
+   - `LabelPrintServices` is for development in Windows. Has no dependencies. 
+   - `PDFPrintService` is cross-platform.
 
 ### RecordStateService (the state machine)
-Records can only ever be in one status (or state). `Services/RecordStateService.cs` decides what state a record is in and which transitions are allowed. The state derives from the `CheckedOut`, `Requested` and `ReadyForPickup` flags by `RecordStateService.GetState`. Any other combination of flags is `Invalid` and can't be checked out. 
+Records can only ever be in one status (or state). `Services/RecordStateService.cs` decides what state a record is in, which transitions are allowed, and who is allowed to make them. The state derives from the `CheckedOut`, `Requested` and `ReadyForPickup` flags plus `CheckedOutToId` by `RecordStateService.GetState`:
+
+| State            | `CheckedOut` | `Requested` | `ReadyForPickup` | `CheckedOutToId` |
+| ---------------- | ------------ | ----------- | ---------------- | ---------------- |
+| Available        | false        | false       | false            | empty            |
+| Requested        | false        | true        | false            | the requester    |
+| Ready for Pickup | false        | true        | true             | the requester    |
+| Checked Out      | true         | false       | false            | the holder       |
+
+Any other combination is `Invalid`. An `Invalid` record can't be requested, checked out, checked in or reassigned. The only way out is an admin reset (see below).
 
 ```
                 ┌──────────────────┐
                 │    Available     │
                 └────────┬─────────┘
-                         │ RequestRecord (not expunged)
+                         │ RequestRecord (any user, record not expunged)
                          ▼
                 ┌──────────────────┐
                 │    Requested     │
                 └───────┬──────────┘
-                        │ ReadyForPickup (admin marks it ready, user is emailed)
+                        │ ReadyForPickup (admin only, requester is emailed)
                         ▼
                 ┌──────────────────┐
                 │ Ready for Pickup │
                 └───────┬──────────┘
-                        │ Checkout
+                        │ Checkout (requester only, record not expunged)
                         ▼
                 ┌──────────────────┐
                 │   Checked Out    │
@@ -423,9 +439,34 @@ Records can only ever be in one status (or state). `Services/RecordStateService.
                         ▼
                     Available
 
-   CancelRequest: Requested or ReadyForPickup → Available
-   Checkout:      also allowed straight from Available or Requested
+   CancelRequest:    Requested or ReadyForPickup → Available (requester or admin)
+   Reassign:         Available or Checked Out → Checked Out to another user (admin only)
+   ResetToAvailable: Invalid → Available (admin only)
 ```
+
+Who can do what:
+
+| Transition         | From                          | Who                              | Also refused when                                          |
+| ------------------ | ----------------------------- | -------------------------------- | ---------------------------------------------------------- |
+| `RequestRecord`    | Available                     | Any logged-in user               | The record is expunged                                     |
+| `CancelRequest`    | Requested or Ready for Pickup | The requester, or an admin       | -                                                          |
+| `ReadyForPickup`   | Requested                     | Admins only                      | The record is shipped for digitization and not yet returned |
+| `Checkout`         | Ready for Pickup              | Only the requester               | The record is expunged, or no delivery option given        |
+| `CheckIn`          | Checked Out                   | Admins only                      | -                                                          |
+| `Reassign`         | Available or Checked Out      | Admins only                      | The record is expunged                                     |
+| `ResetToAvailable` | Invalid                       | Admins only                      | -                                                          |
+
+Things to know:
+- The service enforces these rules itself. The controller passes in the current user's ID and the service checks it against the record's `CheckedOutToId` or the `Admin` role. The `[Authorize]` attributes on the controller and the buttons hidden in the views are a second layer, not the only one.
+- A record must be requested, and then marked ready by an admin, before it can be checked out.
+- Only the requester can check out. Admins can't check out somebody else's request, but they can cancel it (from the record's page). The history row then reads "Canceled by admin X for user Y" and the requester gets an email. Use this when the requester has left or never picks the record up. Requests don't expire on their own.
+- A record that is at the digitization vendor (`ShippedForDigitization` and not `ReturnedFromDigitization`) can't be marked ready for pickup. Confirm the box's return on the box digitization page first. 
+- A box can't be shipped while any record in it is checked out or has an open request.
+- A record can't be marked expunged (via Update Records) while it is requested, ready for pickup, or checked out. Cancel the request or check the record in first. 
+- Cannot checkout expunged records.
+- The bulk "Checked Out To" update in `UpdateController` goes through `ReassignAsync`. Rows for records with an open request, an invalid state, or the expunged flag are reported as errors.
+- `CheckIn` closes every open checkout row for the record and emails the user in `CheckedOutToId`. If there was no open row (imported data), it writes a return row so the history still shows the check-in.
+- `ResetToAvailable` is the repair tool. The record's page shows a "Reset to Available" button to admins when the state is `Invalid`, and search results flag those records. The reset closes any open checkout rows and writes an audit row saying who reset it and what the flags were. It does not know where the physical record is, so check the shelf first. Records imported as checked out with no user are `Invalid` and need this.
 
 Each method returns a `RecordTransitionResult` (`Succeeded`, `Message`, `CurrentState`). The service saves changes first and then sends emails. Canceled requests write a zero-length row to checkout history.
 
@@ -437,6 +478,3 @@ Each method returns a `RecordTransitionResult` (`Succeeded`, `Message`, `Current
 1. The two AppDbContexts. One for SQLite and the other for Production SQL. That's why there are two different ways to run migrations for Development and Production, and why you need the --context flag.
 2. 'SeedTestData' used to be part of AppDbContext. Now it sets up the admin users and the first seeded data.
 3. 'CsvHelperMap' helps map uploaded .csv data to the model. You can use it to reconstruct the order of columns in the .csv file. It is also easier than managing the data in the controllers. This feels more like a utility but oh well.
-
-
-If you have feedback, you can reach me via my [website](https://dannymuchoki.com).

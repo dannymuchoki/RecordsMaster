@@ -48,6 +48,14 @@ public class HomeController : Controller
             .Include(c => c.RecordItem)
             .Where(c => EF.Functions.Like(c.DeliveryMessage, "Canceled by %@% on ____-__-__")
                         && c.ReturnedDate >= fiveDaysAgo)
+            // Only show cancellations for records that are idle on the shelf: once a record is
+            // requested again, checked out, expunged or shipped, the old cancellation is no longer relevant.
+            .Where(c => !c.RecordItem!.Requested
+                        && !c.RecordItem.CheckedOut
+                        && !c.RecordItem.ReadyForPickup
+                        && !c.RecordItem.Expunged
+                        && !c.RecordItem.ShippedForDigitization
+                        && c.RecordItem.CheckedOutToId == null)
             .ToListAsync();
 
             // So you have to do a View model. 

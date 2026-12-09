@@ -249,7 +249,7 @@
                 function validateCaseWorkerInput() {
                     const input = document.getElementById('CaseWorkerInput').value.trim();
                     const closingDate = document.getElementById('ClosingDate').value;
-                    const barcodePattern = /^\d{2}-\d{5}$/;
+                    const barcodePattern = /^\d{2}-?\d{5}$/; // hyphen optional, same as CaseWorkerSearch
 
                     if (!input) {
                         alert('Please enter a CIS or BarCode.');

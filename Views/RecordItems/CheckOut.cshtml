@@ -1,3 +1,5 @@
+@using System.Security.Claims
+@using RecordsMaster.Services
 @model RecordsMaster.Models.RecordItemModel
 
 @{
@@ -66,13 +68,41 @@
 
 
 
-@if (Model.Requested)
+@if (RecordStateService.GetState(Model) == RecordState.Invalid)
+{
+    @* The record's flags do not add up to a real state. Only an admin reset gets it out. *@
+    <div class="alert alert-danger" role="alert">
+        This record is in an invalid state and cannot be requested, checked out or checked in.
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <p>Resetting makes the record available again, closes any open checkout and logs the reset in the checkout history. Confirm the record is physically on the shelf first.</p>
+        @using (Html.BeginForm("ResetState", "RecordItems", new { id = Model.ID }, FormMethod.Post, null, new { onsubmit = "return confirm('Reset this record to available?');" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="submit" value="Reset to Available" class="btn btn-danger" />
+        }
+    }
+    else
+    {
+        <p>Please contact the records team.</p>
+    }
+}
+else if (Model.Requested)
 {
     @if (User.IsInRole("Admin"))
     {
         @if (!Model.ReadyForPickup)
         {
-            @if (Model.Digitized)
+            @if (Model.ShippedForDigitization && !Model.ReturnedFromDigitization)
+            {
+                <p>
+                    This record has been shipped to DGS for digitization. Contact them and ask them to digitize it and send it back as soon as possible. <br/>
+                    It cannot be marked ready for pickup until its box is confirmed as returned on the
+                    <a asp-controller="RecordItems" asp-action="BoxDigitizationCheck">box digitization page</a>.
+                </p>
+            }
+            else if (Model.Digitized)
             {
                 <p>This record has been digitized. Get the physical record from <b>Box @Model.BoxNumber</b>. When that's done, click the 'Ready for Pickup' button below </p>
                 @using (Html.BeginForm("ReadyForPickup", "RecordItems", new { id = Model.ID }, FormMethod.Post))
@@ -81,18 +111,6 @@
                         <input type="submit" value="Ready for Pickup" class="btn btn-success" />                   
                     }
             }
-            else if(Model.ShippedForDigitization && !Model.ReturnedFromDigitization){
-                <p>
-                    This record has been shipped to DGS for digitization. Contact them and ask them to digitize it and send it back as soon as possible. <br/> When you have the record back, click the 'Ready for Pickup' button below 
-                </p>
-                @using (Html.BeginForm("ReadyForPickup", "RecordItems", new { id = Model.ID }, FormMethod.Post))
-                    {
-                        @Html.AntiForgeryToken()
-                        <input type="submit" value="Ready for Pickup" class="btn btn-success" />                   
-                    }
-
-            }
-        
             else{
                 @using (Html.BeginForm("ReadyForPickup", "RecordItems", new { id = Model.ID }, FormMethod.Post))
                 {
@@ -105,10 +123,24 @@
             {
                 <p>User will have to check out record.</p>
             }
+
+        @* Admins can cancel a request for the requester, e.g. when they have left or never pick the record up. *@
+        @using (Html.BeginForm("CancelRequest", "RecordItems", new { id = Model.ID }, FormMethod.Post, null, new { @class = "mt-2", onsubmit = "return confirm('Cancel this request on behalf of the requester? They will be emailed.');" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="submit" value="Cancel Request" class="btn btn-danger" />
+        }
+    }
+    else if (Model.CheckedOutToId != User.FindFirstValue(ClaimTypes.NameIdentifier))
+    {
+        <p>This record has been requested by another user.</p>
     }
     else{
 
-        @if (!Model.ReadyForPickup){
+        @if (Model.Expunged){
+        <p>This record has been expunged and cannot be checked out.</p>
+        }
+        else if (!Model.ReadyForPickup){
         <p> You will be notified when the record is ready.</p>
         }
         else{

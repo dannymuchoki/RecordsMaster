@@ -76,26 +76,31 @@ namespace RecordsMaster.Controllers
 
             input = input.Trim();
 
-            //var barcodePattern = @"^\d{2}-\d{5}$";
-            var barcodePattern = @"^\d{2}(?:-?)\d{5}$"; //recognizes barcodes with/without hyphen. Easier for the user.
-            bool isBarcode = Regex.IsMatch(input, barcodePattern);
+            // Recognizes barcodes with or without the hyphen. Easier for the user.
+            var barcodePattern = @"^(\d{2})(\W?)(\d{5})$";
+            var barcodeMatch = Regex.Match(input, barcodePattern);
+            bool isBarcode = barcodeMatch.Success;
+
+            // Barcodes are automatically created with the hyphen, so always search for the hyphenated form.
+            var normalizedBarcode = isBarcode
+                ? $"{barcodeMatch.Groups[1].Value}-{barcodeMatch.Groups[3].Value}"
+                : null;
+
+            // No separator could be CIS in some cases. 
+            bool couldBeCis = !isBarcode || barcodeMatch.Groups[2].Value.Length == 0;
 
             var query = _context.RecordItems
                 .Include(r => r.CheckedOutTo)
                 .AsQueryable();
 
-            if (isBarcode)
-            {
-                query = query.Where(r => r.BarCode == input);
-            }
-            else
-            {
-                // Database values are messy. Thirty years of accumulated errors
-                var paddedInput = "0" + input; // sometimes there's a zero in front of the CIS number
-                var strippedInput = input.StartsWith("015") ? input[3..] : null; // sometimes the CIS number is missing the 015. 
-                var nozeroes = input.StartsWith('0') ? input[1..] : null; //strip out leading zeroes.
-                query = query.Where(r => r.CIS == input || r.CIS == paddedInput || (strippedInput != null && r.CIS == strippedInput) || (nozeroes != null && r.CIS == nozeroes));
-            }
+            // Database values are messy. Thirty years of accumulated errors
+            var paddedInput = "0" + input; // sometimes there's a zero in front of the CIS number
+            var strippedInput = input.StartsWith("015") ? input[3..] : null; // sometimes the CIS number is missing the 015. 
+            var nozeroes = input.StartsWith('0') ? input[1..] : null; //strip out leading zeroes.
+
+            query = query.Where(r =>
+                (normalizedBarcode != null && r.BarCode == normalizedBarcode) ||
+                (couldBeCis && (r.CIS == input || r.CIS == paddedInput || (strippedInput != null && r.CIS == strippedInput) || (nozeroes != null && r.CIS == nozeroes))));
 
             var records = await query.ToListAsync();
 
@@ -111,6 +116,7 @@ namespace RecordsMaster.Controllers
              workers can only search for what they need to know, so they need to provide a closing date. 
             Or a barcode. 
         */
+        [Authorize(Roles = "Admin,User")]
         public async Task<IActionResult> CaseWorkerSearch(string? input, DateTime? closingDate)
         {
             if (string.IsNullOrWhiteSpace(input))
@@ -120,30 +126,40 @@ namespace RecordsMaster.Controllers
 
             input = input.Trim();
 
-            var barcodePattern = @"^\d{2}-\d{5}$";
-            bool isBarcode = Regex.IsMatch(input, barcodePattern);
+            // Recognizes barcodes with or without the hyphen (26-00001 or 2600001).
+            var barcodePattern = @"^(\d{2})(-?)(\d{5})$";
+            var barcodeMatch = Regex.Match(input, barcodePattern);
+            bool isBarcode = barcodeMatch.Success;
 
+            // Barcodes are stored with the hyphen, so always search for the hyphenated form.
+            var normalizedBarcode = isBarcode
+                ? $"{barcodeMatch.Groups[1].Value}-{barcodeMatch.Groups[3].Value}"
+                : null;
+
+            // For these users, a case number (CIS) can only be looked up together with a closing date.
             if (!isBarcode && closingDate == null)
             {
                 return View("NotFound");
             }
 
+            // Seven bare digits could be a barcode or a case number. With a closing date they are
+            // checked as both; without one they are a barcode-only lookup.
+            bool hasHyphen = isBarcode && barcodeMatch.Groups[2].Value.Length > 0;
+            bool searchCis = closingDate != null && !hasHyphen;
+
             var query = _context.RecordItems
                 .Include(r => r.CheckedOutTo)
                 .AsQueryable();
 
-            if (isBarcode)
-            {
-                query = query.Where(r => r.BarCode == input);
-            }
-            else
-            {
-                var paddedInput = "0" + input;
-                var strippedInput = input.StartsWith("015") ? input[3..] : null;
-                var nozeroes = input.StartsWith('0') ? input[1..] : null;
-                query = query.Where(r => (r.CIS == input || r.CIS == paddedInput || (strippedInput != null && r.CIS == strippedInput) || (nozeroes != null && r.CIS == nozeroes))
-                    && r.ClosingDate.HasValue && r.ClosingDate.Value.Date == closingDate!.Value.Date);
-            }
+            var paddedInput = "0" + input;
+            var strippedInput = input.StartsWith("015") ? input[3..] : null;
+            var nozeroes = input.StartsWith('0') ? input[1..] : null;
+
+            query = query.Where(r =>
+                (normalizedBarcode != null && r.BarCode == normalizedBarcode) ||
+                (searchCis
+                    && (r.CIS == input || r.CIS == paddedInput || (strippedInput != null && r.CIS == strippedInput) || (nozeroes != null && r.CIS == nozeroes))
+                    && r.ClosingDate.HasValue && r.ClosingDate.Value.Date == closingDate!.Value.Date));
 
             var records = await query.ToListAsync();
 
@@ -180,9 +196,9 @@ namespace RecordsMaster.Controllers
                 ViewData["ReturnedBoxMessage"] = returnMessage;
             }
 
-            // A box cannot be shipped if ANY record in it is checked out.
+            // A box cannot be shipped if ANY record in it is checked out or has an open request.
             var checkedOutBoxes = _context.RecordItems
-                .Where(r => r.BoxNumber != null && r.CheckedOut)
+                .Where(r => r.BoxNumber != null && (r.CheckedOut || r.Requested || r.ReadyForPickup))
                 .Select(r => r.BoxNumber!.Value)
                 .Distinct()
                 .ToHashSet();
@@ -223,19 +239,41 @@ namespace RecordsMaster.Controllers
             return View("BoxChecker", undigitizedRecords);
         }
 
-        // POST: mark every checked-in record in a box as shipped to the digitization vendor.
+        // POST: mark every record in a box as shipped to the digitization vendor.
+        // The whole box is refused if any record in it is checked out or has an open request.
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ShippedForDigitization(int boxNumber)
         {
             var recordsInBox = await _context.RecordItems
-                .Where(r => r.BoxNumber == boxNumber && r.CheckedOut != true )
+                .Where(r => r.BoxNumber == boxNumber)
                 .ToListAsync();
 
             if (!recordsInBox.Any())
             {
                 TempData["BoxMessage"] = $"No records found in box {boxNumber}.";
+                return RedirectToAction(nameof(BoxDigitizationCheck));
+            }
+
+            var checkedOutRecords = recordsInBox.Where(r => r.CheckedOut).ToList();
+
+            if (checkedOutRecords.Any())
+            {
+                var barCodes = string.Join(", ", checkedOutRecords.Select(r => r.BarCode));
+                TempData["BoxMessage"] =
+                    $"Box {boxNumber} cannot be shipped for digitization because these records are checked out: {barCodes}. Check them in first.";
+                return RedirectToAction(nameof(BoxDigitizationCheck));
+            }
+
+            // Somebody is waiting on these records, so they cannot leave the building either.
+            var requestedRecords = recordsInBox.Where(r => r.Requested || r.ReadyForPickup).ToList();
+
+            if (requestedRecords.Any())
+            {
+                var barCodes = string.Join(", ", requestedRecords.Select(r => r.BarCode));
+                TempData["BoxMessage"] =
+                    $"Box {boxNumber} cannot be shipped for digitization because these records have an open request: {barCodes}. Cancel the requests or wait for them to be checked out and returned.";
                 return RedirectToAction(nameof(BoxDigitizationCheck));
             }
 
@@ -502,14 +540,29 @@ namespace RecordsMaster.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelRequest(Guid id)
         {
-            return HandleTransition(await _lifecycleService.CancelRequestAsync(id), id);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            // The service rejects the cancel unless this user requested the record or is an admin.
+            return HandleTransition(await _lifecycleService.CancelRequestAsync(id, userId), id);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ReadyForPickup(Guid id)
         {
-            return HandleTransition(await _lifecycleService.ReadyForPickupAsync(id), id);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            // The service re-checks that this user is an admin.
+            return HandleTransition(await _lifecycleService.ReadyForPickupAsync(id, userId), id);
         }
 
         // POST: RecordItems/Checkout/{id}
@@ -524,7 +577,7 @@ namespace RecordsMaster.Controllers
             }
 
             return HandleTransition(
-                await _lifecycleService.CheckoutAsync(id, userId, deliveryOption ?? string.Empty, deliveryMessage), id);
+                await _lifecycleService.CheckoutAsync(id, userId, deliveryOption, deliveryMessage), id);
         }
 
         // POST: RecordItems/CheckIn/{id} - only admins can check in a record.
@@ -533,7 +586,30 @@ namespace RecordsMaster.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CheckIn(Guid id)
         {
-            return HandleTransition(await _lifecycleService.CheckInAsync(id), id);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            // The service re-checks that this user is an admin.
+            return HandleTransition(await _lifecycleService.CheckInAsync(id, userId), id);
+        }
+
+        // POST: RecordItems/ResetState/{id} - only admins can reset a record whose state is invalid.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ResetState(Guid id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            // The service re-checks that this user is an admin and that the record really is invalid.
+            return HandleTransition(await _lifecycleService.ResetToAvailableAsync(id, userId), id);
         }
 
         // POST: RecordItems/ClearPdfAlert

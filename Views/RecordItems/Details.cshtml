@@ -49,6 +49,11 @@
                 <td>@item.ClosingDate?.ToString("yyyy-MM-dd")</td>
                 <td>@(item.DestroyDate?.ToString("yyyy-MM-dd"))</td>
                 <td>
+                    @if (User.IsInRole("Admin") && RecordsMaster.Services.RecordStateService.GetState(item) == RecordsMaster.Services.RecordState.Invalid)
+                    {
+                        // Invalid records can only be fixed from the record's page, by an admin reset.
+                        <a asp-controller="RecordItems" asp-action="CheckOut" asp-route-id="@item.ID" class="btn btn-sm btn-danger">Invalid state - fix</a>
+                    }
                     @if (!item.CheckedOut)
                     {
                         if (User.IsInRole("Admin"))
