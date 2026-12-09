@@ -55,13 +55,13 @@ You can use it to set up the admin users, mailboxes, how many pages the List vie
 .NET supports having a Production appsettings (appsettings.Production.json) and a Development appsettings (appsettings.Development.json). I didn't do that here because the only environmental difference in RecordsMaster is the database.
 
 # Rename 'original_data_template.csv' to 'file.csv' if you want to populate the table at initial migration.
-RecordsMaster will populate your database at first run with whatever data you put in file.csv. If you include which user's email address has a record checked out at initial migration, RecordsMaster will create a user and associate the record with them.
+RecordsMaster will populate your database at first run with whatever data you put in `file.csv`. If you include which user's email address has a record checked out at initial migration, RecordsMaster will create a user and associate the record with them.
 
-This user will need to reset their password to get access to their account. See the `original_data_template.csv` file's 'CheckedOutTo' column.
+This user will need to reset their password to get access to their account. See the `original_data_template.csv` file's `CheckedOutTo` column.
 
 Otherwise, the seeded data in Program.cs will populate the table. You can use the upload template to add more record items.
 
-Data uploads are limited to the Admin users, so RecordsMaster doesn't do a lot of sanitization for you. It's up to you to make sure your data is clean (or implement other safeguards).
+Data uploads are limited to the Admin users, and RecordsMaster **only** accepts `.csv` files. RecordsMaster intentionally doesn't do a lot of sanitization for you. It's up to you to make sure your data is clean (or implement other safeguards).
 
 # Checkout History Note
 The superuser can download checkout history along with the entire database contents in a .zip file from the 'List' view. The button says 'Download All'.
@@ -71,7 +71,7 @@ You can use the two .csv files in the .zip archive to re-populate the database, 
 This feature was useful in development and survives as a last-resort restore method. If you back up your database regularly, you should never need to use this.
 
 # Set the development environment to Production or Development
-0. You can do this in `launchsettings.json` (for local development), or in the web.config (for production servers).
+0. You can do this in `launchsettings.json` (for local development), or in `web.config` (for production servers).
 
 # In Development mode:
 Migrations will create the SQLite database with the admin user, a test user, and the seeded information.
@@ -116,13 +116,13 @@ Consider creating shell scripts and naming them very differently. `DevelopmentSe
 
 # To run
 
-`dotnet watch run --project RecordsMaster.csproj`
+`dotnet watch run`
 
 # To publish and deploy:
 
 `dotnet publish -c Release -o ./publish`
 
-This will put the binaries in a /publish directory right in the root directory. If you are mapped to a remote server, you can publish to that remote server.
+This will put the binaries in a `/publish` directory right in the root directory. If you are mapped to a remote server, you can publish to that remote server.
 
 # App overall
 The app runs on three models and the default ApplicationUser.
@@ -133,7 +133,7 @@ The app runs on three models and the default ApplicationUser.
 There is a `PreBarCodeRecordModel` but it's not in use.
 
 ## Concurrency Warning
-This app doesn't handle concurrency because the userbase was small, and the chances of collision minimal. If you need concurrency support, EF core supports [handing concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency?tabs=data-annotations). I leave this as an exercise for the reader. 
+This app doesn't handle concurrency because the user base was small, and the chances of collision minimal. If you need concurrency support, EF core supports [handing concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency?tabs=data-annotations). I leave this as an exercise for the reader. 
 
 ## Users
 The "superuser" is defined in AppSettings under the `AdminEmail` key. Whoever has access to the `AdminEmail` email address shall be the superuser.
@@ -150,7 +150,7 @@ Regular users can request and check out record items.
 ## Controllers
 The app has eight controllers. The controllers, as the name suggests, control what the user sees in the views. Each controller has a corresponding view in the 'Views' directory. Each controller has different methods (or things that you can do with the data in the database).
 
-Admin users can see what each user has requested or checked out via the 'Manage Users' page. Click on the username hyperlink to access the user's record view. There is also a method that will wipe the database, but you must manually configure it. It is only useful in testing and activating it is left as an exercise for the reader (i.e. me when I forget how to call methods in .NET).
+Admin users can see what each user has requested or checked out via the 'Manage Users' page. Click on the username hyperlink to access the user's record view. There is also a method that will wipe the database, but you must manually configure it. It is only useful in testing and activating it (like concurrency) is left as an exercise for the reader.
 
 ### AccountController
 This controller manages accounts, registration, and permissions. Only the superuser can create new admins.
